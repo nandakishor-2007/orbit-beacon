@@ -7,8 +7,11 @@ async function loadOrders() {
   list.innerHTML = '';
   orders.forEach((o) => {
     const li = document.createElement('li');
-    li.innerHTML = '<b>#' + o.id + '</b> ' + o.customer + ' - ' + o.item +
-      ' <em>' + o.status + '</em> (' + o.eta_text + ')';
+    const id = document.createElement('b');
+    id.textContent = '#' + o.id;
+    const em = document.createElement('em');
+    em.textContent = o.status;
+    li.append(id, ' ' + o.customer + ' - ' + o.item + ' ', em, ' (' + o.eta_text + ')');
     list.appendChild(li);
   });
 }
