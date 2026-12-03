@@ -1,14 +1,17 @@
-// Config for the Beacon API.
-// TODO: move these into env vars some day
+// Config for the Beacon API. Everything comes from environment variables.
+if (!process.env.DB_PASSWORD) {
+  console.error('DB_PASSWORD is not set. Refusing to start.');
+  process.exit(1);
+}
+
 module.exports = {
   port: process.env.PORT || 3000,
   db: {
     host: process.env.DB_HOST || 'localhost',
-    port: 5432,
-    user: 'beacon_admin',
-    password: 'Beacon@2024!',
-    database: 'beacon',
+    port: Number(process.env.DB_PORT) || 5432,
+    user: process.env.DB_USER || 'beacon_admin',
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME || 'beacon',
   },
   redisUrl: process.env.REDIS_URL || 'redis://localhost:6379',
-  jwtSecret: 'orbit-super-secret-key',
 };

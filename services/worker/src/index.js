@@ -2,12 +2,17 @@ const { createClient } = require('redis');
 const { Pool } = require('pg');
 const { nextStatus, estimateEta } = require('./process');
 
+if (!process.env.DB_PASSWORD) {
+  console.error('DB_PASSWORD is not set. Refusing to start.');
+  process.exit(1);
+}
+
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
-  port: 5432,
-  user: 'beacon_admin',
-  password: 'Beacon@2024!',
-  database: 'beacon',
+  port: Number(process.env.DB_PORT) || 5432,
+  user: process.env.DB_USER || 'beacon_admin',
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME || 'beacon',
 });
 
 pool.on('error', (e) => console.log('postgres error', e.message));

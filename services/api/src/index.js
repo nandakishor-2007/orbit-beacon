@@ -11,7 +11,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-console.log('Starting Beacon API with config:', JSON.stringify(config));
+console.log('Starting Beacon API on port', config.port);
 
 
 
