@@ -13,9 +13,35 @@ app.use(express.json());
 
 console.log('Starting Beacon API with config:', JSON.stringify(config));
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+
+
+
+
+// fixing the reply to status queries, whtn redis shuts off
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timed out')), ms)),
+  ]);
+}
+
+app.get('/health', async (req, res) => {
+  const result = { postgres: 'ok', redis: 'ok' };
+  try {
+    await withTimeout(pool.query('SELECT 1'), 2000);
+  } catch (e) {
+    result.postgres = 'down';
+  }
+  try {
+    if (!redis.isReady) throw new Error('not connected');
+    await withTimeout(redis.ping(), 2000);
+  } catch (e) {
+    result.redis = 'down';
+  }
+  const healthy = result.postgres === 'ok' && result.redis === 'ok';
+  res.status(healthy ? 200 : 503).json({ status: healthy ? 'ok' : 'error', ...result });
 });
+
 
 app.get('/api/orders', async (req, res) => {
   try {
