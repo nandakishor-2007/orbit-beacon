@@ -55,7 +55,9 @@ sql += ' ORDER BY id DESC LIMIT 100';
 const result = await pool.query(sql, params);
     res.json(result.rows.map(formatOrder));
   } catch (e) {
-    res.status(500).json({ error: e.message, stack: e.stack });
+    console.error('request failed:', e.message);
+    res.status(500).json({ error: 'internal error' });  //changing where the error messages
+    													// are displayed.
   }
 });
 
@@ -67,7 +69,8 @@ app.get('/api/orders/:id', async (req, res) => {
     }
     res.json(formatOrder(result.rows[0]));
   } catch (e) {
-    res.status(500).json({ error: e.message, stack: e.stack });
+    console.error('request failed:', e.message);          //changing wehre error messages are displayed
+    res.status(500).json({ error: 'internal error' });      
   }
 });
 
@@ -99,9 +102,17 @@ app.post('/api/orders', async (req, res) => {
 
     
   } catch (e) {
-    res.status(500).json({ error: e.message, stack: e.stack });
+    console.error('request failed:', e.message);         //changing where error messages are displayed
+    res.status(500).json({ error: 'internal error' });
   }
 });
+
+app.use((err, req, res, next) => {
+  console.error('request error:', err.message);
+  const clientError = err.status && err.status < 500;
+  res.status(clientError ? err.status : 500).json({ error: clientError ? 'bad request' : 'internal error' });
+});								//for exceptional errors, like broken JSON body
+
 
 async function main() {
   await redis.connect();
