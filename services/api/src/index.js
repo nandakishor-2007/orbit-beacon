@@ -82,9 +82,22 @@ app.post('/api/orders', async (req, res) => {
       'INSERT INTO orders (customer, item) VALUES ($1, $2) RETURNING *',
       [data.customer, data.item]
     );
+
+    //fix for stopping redis queus if it is not running
+    
     const order = result.rows[0];
-    await redis.lPush('order_events', JSON.stringify({ id: order.id, item: order.item, distanceKm: 2 }));
+    try {
+      await withTimeout(
+        redis.lPush('order_events', JSON.stringify({ id: order.id, item: order.item, distanceKm: 2 })),
+        3000
+      );
+    } catch (e) {
+      console.log('could not queue order', order.id, e.message);
+      return res.status(202).json({ ...formatOrder(order), note: 'order saved, processing delayed' });
+    }
     res.status(201).json(formatOrder(order));
+
+    
   } catch (e) {
     res.status(500).json({ error: e.message, stack: e.stack });
   }
