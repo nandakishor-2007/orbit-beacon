@@ -21,7 +21,7 @@ const redis = createClient({ url: process.env.REDIS_URL || 'redis://localhost:63
 redis.on('error', (e) => console.log('redis error', e.message));
 
 // keep everything we handled so we can debug later
-const history = [];
+let handled=0;
 
 async function handle(evt) {
   const eta = estimateEta(evt.distanceKm || 2);
@@ -30,8 +30,8 @@ async function handle(evt) {
     eta,
     evt.id,
   ]);
-  history.push({ evt, at: Date.now(), snapshot: Buffer.alloc(256 * 1024, 'x') });
-  console.log('handled order', evt.id, 'total so far', history.length);
+  handled++;
+  console.log('handled order', evt.id, 'total so far', handled);;
 }
 
 async function main() {
