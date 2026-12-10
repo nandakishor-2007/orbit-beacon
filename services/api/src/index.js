@@ -32,6 +32,16 @@ app.get('/health', async (req, res) => {
   } catch (e) {
     result.postgres = 'down';
   }
+
+app.get('/version', (req, res) => {
+  res.json({
+    commit: process.env.GIT_SHA || 'unknown',
+    buildTime: process.env.BUILD_TIME || 'unknown',
+    github: process.env.GITHUB_USER || 'unknown',
+  });
+});
+
+  
   try {
     if (!redis.isReady) throw new Error('not connected');
     await withTimeout(redis.ping(), 2000);

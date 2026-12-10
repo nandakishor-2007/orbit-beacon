@@ -12,6 +12,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 COPY migrations ./migrations
+
+ARG GIT_SHA=unknown
+ARG BUILD_TIME=unknown
+ARG GITHUB_USER=unknown
+ENV GIT_SHA=$GIT_SHA BUILD_TIME=$BUILD_TIME GITHUB_USER=$GITHUB_USER
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
