@@ -1,5 +1,12 @@
 name: beacon
 
+x-api-build: &api-build
+  context: ./services/api
+  args:
+    GIT_SHA: ${GIT_SHA:-unknown}
+    BUILD_TIME: ${BUILD_TIME:-unknown}
+    GITHUB_USER: ${GITHUB_USER:-unknown}
+
 services:
   postgres:
     image: postgres:16.16-alpine
@@ -36,6 +43,75 @@ services:
         limits:
           cpus: "0.25"
           memory: 128M
+
+  migrate:
+    build: *api-build
+    image: beacon-api:${GIT_SHA:-dev}
+    command: ["node", "src/migrate.js"]
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: *api-build
+    image: beacon-api:${GIT_SHA:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  worker:
+    build: ./services/worker
+    image: beacon-worker:${GIT_SHA:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+
+  frontend:
+    build: ./services/frontend
+    image: beacon-frontend:${GIT_SHA:-dev}
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
 
 volumes:
   pgdata:
