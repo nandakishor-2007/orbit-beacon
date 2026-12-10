@@ -11,4 +11,6 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY src ./src
 USER node
+HEALTHCHECK --interval=15s --timeout=3s --start-period=15s --retries=3 \
+  CMD test -n "$(find /tmp/worker-heartbeat -mmin -1 2>/dev/null)" || exit 1
 CMD ["node", "src/index.js"]

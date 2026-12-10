@@ -1,3 +1,6 @@
+const fs = require('fs');
+const HEARTBEAT_FILE = '/tmp/worker-heartbeat';
+
 const { createClient } = require('redis');
 const { Pool } = require('pg');
 const { nextStatus, estimateEta } = require('./process');
@@ -39,7 +42,8 @@ async function main() {
   console.log('worker started');
   while (true) {
     try {
-      const res = await redis.brPop('order_events', 5);
+      fs.writeFileSync(HEARTBEAT_FILE, String(Date.now()));   // adding cuurent time to the 
+      const res = await redis.brPop('order_events', 5);       // heartbeat file for healthcheck
       if (res) {
         await handle(JSON.parse(res.element));
       }
