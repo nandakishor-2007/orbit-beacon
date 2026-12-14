@@ -6,6 +6,12 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    stage('Secret scan') {
+        steps {
+            sh 'gitleaks git --redact --no-banner --exit-code 1 .'
+        }
+    }
+
     stages {
         stage('Install lint tools') {
             steps {
