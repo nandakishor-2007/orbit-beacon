@@ -29,7 +29,7 @@ app.get('/health', async (req, res) => {
   const result = { postgres: 'ok', redis: 'ok' };
   try {
     await withTimeout(pool.query('SELECT 1'), 2000);
-  } catch (e) {
+  } catch {
     result.postgres = 'down';
   }
 
@@ -45,7 +45,7 @@ app.get('/version', (req, res) => {
   try {
     if (!redis.isReady) throw new Error('not connected');
     await withTimeout(redis.ping(), 2000);
-  } catch (e) {
+  } catch {
     result.redis = 'down';
   }
   const healthy = result.postgres === 'ok' && result.redis === 'ok';
@@ -117,6 +117,7 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
+// eslint-disable-next-line no-unused-vars -- Express needs all 4 arguments to treat this as an error handler
 app.use((err, req, res, next) => {
   console.error('request error:', err.message);
   const clientError = err.status && err.status < 500;

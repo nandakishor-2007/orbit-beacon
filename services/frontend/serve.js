@@ -11,7 +11,7 @@ http
     let urlPath;
     try {
       urlPath = decodeURIComponent(req.url.split('?')[0]);
-    } catch (e) {
+    } catch {
       res.writeHead(400);
       return res.end('bad request');
     }

@@ -7,11 +7,35 @@ pipeline {
     }
 
     stages {
-        stage('Hello') {
+        stage('Install lint tools') {
             steps {
-                sh 'echo hello from jenkins'
-                sh 'git log --oneline -1'
-                sh 'docker ps'
+                sh 'npm ci'
+            }
+        }
+        stage('Lint') {
+            steps {
+                sh 'npm run lint'
+            }
+        }
+        stage('Test api') {
+            steps {
+                dir('services/api') {
+                    sh 'npm test'
+                }
+            }
+        }
+        stage('Test worker') {
+            steps {
+                dir('services/worker') {
+                    sh 'npm test'
+                }
+            }
+        }
+        stage('Test frontend') {
+            steps {
+                dir('services/frontend') {
+                    sh 'npm test'
+                }
             }
         }
     }
