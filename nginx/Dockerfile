@@ -1,4 +1,7 @@
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY default.conf /etc/nginx/conf.d/default.conf
 COPY error.html /usr/share/nginx/errors/error.html
 EXPOSE 8080
