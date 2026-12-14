@@ -63,5 +63,19 @@ pipeline {
                 '''
             }
         }
+
+
+        stage('Image scan') {
+            steps {
+                sh '''
+                    rc=0
+                    for img in api worker frontend nginx; do
+                        trivy image --scanners vuln --severity HIGH,CRITICAL \
+                            --exit-code 1 --no-progress beacon-$img:$GIT_SHA || rc=1
+                    done
+                    exit $rc
+                '''
+            }
+        }
     }
 }
