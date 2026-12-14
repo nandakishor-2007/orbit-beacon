@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node src/index.js",
     "migrate": "node src/migrate.js",
-    "test": "node --test",
-    "lint": "echo \"no linter set up yet\""
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"

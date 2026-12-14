@@ -1,0 +1,12 @@
+{
+  "name": "orbit-beacon-tooling",
+  "private": true,
+  "scripts": {
+    "lint": "eslint services"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0"
+  }
+}
