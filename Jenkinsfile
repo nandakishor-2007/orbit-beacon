@@ -77,5 +77,22 @@ pipeline {
                 '''
             }
         }
+
+        stage('Push images') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_TOKEN')]) {
+                    sh '''
+                        trap 'docker logout' EXIT
+                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+                        for svc in api worker frontend nginx; do
+                            docker tag beacon-$svc:$GIT_SHA $DH_USER/beacon-$svc:$GIT_SHA
+                            docker push $DH_USER/beacon-$svc:$GIT_SHA
+                        done
+                    '''
+                }
+            }
+        }
     }
 }
