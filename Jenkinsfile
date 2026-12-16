@@ -102,7 +102,46 @@ pipeline {
                         sh '''
                             SSH_OPTS="-o StrictHostKeyChecking=accept-new"
                             scp $SSH_OPTS docker-compose.prod.yml deploy@$VM_HOST:beacon/docker-compose.yml
-                            ssh $SSH_OPTS deploy@$VM_HOST "cd beacon && TAG=$GIT_SHA docker compose pull && TAG=$GIT_SHA docker compose up -d"
+                            ssh $SSH_OPTS deploy@$VM_HOST "cd beacon && TAG=$GIT_SHA docker compose pull"
+                            ssh $SSH_OPTS deploy@$VM_HOST "cd beacon && TAG=$GIT_SHA docker compose up -d || true"
+                        '''
+                    }
+                }
+            }
+        }
+
+
+        stage('Smoke test') {
+            steps {
+                withCredentials([string(credentialsId: 'vm-host', variable: 'VM_HOST')]) {
+                    sshagent(credentials: ['vm-deploy']) {
+                        sh '''
+                            SSH="ssh -o StrictHostKeyChecking=accept-new deploy@$VM_HOST"
+                            ok=0
+                            for i in $(seq 1 20); do
+                                health=$($SSH "curl -fsS localhost:8080/health" || true)
+                                version=$($SSH "curl -fsS localhost:8080/version" || true)
+                                if echo "$health" | grep -Eq 'status.{1,4}ok' && echo "$version" | grep -Eq "commit.{1,4}$GIT_SHA"; then
+                                    ok=1
+                                    break
+                                fi
+                                echo "Attempt $i: not ready yet"
+                                sleep 5
+                            done
+                            if [ "$ok" = 1 ]; then
+                                echo "Smoke test passed for $GIT_SHA"
+                                $SSH "echo $GIT_SHA > beacon/last_good_tag"
+                                exit 0
+                            fi
+                            echo "Smoke test FAILED for $GIT_SHA, rolling back"
+                            last=$($SSH "cat beacon/last_good_tag" || true)
+                            if [ -z "$last" ]; then
+                                echo "No last good version recorded, cannot roll back"
+                                exit 1
+                            fi
+                            $SSH "cd beacon && TAG=$last docker compose up -d"
+                            echo "Rolled back to $last"
+                            exit 1
                         '''
                     }
                 }
