@@ -60,7 +60,7 @@ pipeline {
                         services/api
                     docker build -t beacon-worker:$GIT_SHA services/worker
                     docker build -t beacon-frontend:$GIT_SHA services/frontend
-                    docker build -t beacon-nginx:$GIT_SHA nginx
+                    docker build -t beacon-nginx:$GIT_SHA --build-arg CONF=prod.conf nginx
                 '''
             }
         }
@@ -111,7 +111,6 @@ pipeline {
             }
         }
 
-
         stage('Smoke test') {
             steps {
                 withCredentials([string(credentialsId: 'vm-host', variable: 'VM_HOST')]) {
@@ -120,8 +119,8 @@ pipeline {
                             SSH="ssh -o StrictHostKeyChecking=accept-new deploy@$VM_HOST"
                             ok=0
                             for i in $(seq 1 20); do
-                                health=$($SSH "curl -fsS localhost:8080/health" || true)
-                                version=$($SSH "curl -fsS localhost:8080/version" || true)
+                                health=$($SSH "curl -fsS --resolve beacon-foods.duckdns.org:443:127.0.0.1 https://beacon-foods.duckdns.org/health" || true)
+                                version=$($SSH "curl -fsS --resolve beacon-foods.duckdns.org:443:127.0.0.1 https://beacon-foods.duckdns.org/version" || true)
                                 if echo "$health" | grep -Eq 'status.{1,4}ok' && echo "$version" | grep -Eq "commit.{1,4}$GIT_SHA"; then
                                     ok=1
                                     break
@@ -148,6 +147,8 @@ pipeline {
                 }
             }
         }
+
+
     }
 
     post {
