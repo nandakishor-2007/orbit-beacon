@@ -94,5 +94,19 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy') {
+            steps {
+                withCredentials([string(credentialsId: 'vm-host', variable: 'VM_HOST')]) {
+                    sshagent(credentials: ['vm-deploy']) {
+                        sh '''
+                            SSH_OPTS="-o StrictHostKeyChecking=accept-new"
+                            scp $SSH_OPTS docker-compose.prod.yml deploy@$VM_HOST:beacon/docker-compose.yml
+                            ssh $SSH_OPTS deploy@$VM_HOST "cd beacon && TAG=$GIT_SHA docker compose pull && TAG=$GIT_SHA docker compose up -d"
+                        '''
+                    }
+                }
+            }
+        }
     }
 }
