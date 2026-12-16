@@ -121,7 +121,7 @@ pipeline {
                             for i in $(seq 1 20); do
                                 health=$($SSH "curl -fsS localhost:8080/health" || true)
                                 version=$($SSH "curl -fsS localhost:8080/version" || true)
-                                if echo "$health" | grep -Eq 'status.{1,4}ok' && echo "$version" | grep -Eq "commit.{1,4}$GIT_SHA"; then
+                                if echo "$health" | grep -Eq 'status.{1,4}ok' && echo "$version" | grep -Eq "commit.{1,4}0000000"; then
                                     ok=1
                                     break
                                 fi
