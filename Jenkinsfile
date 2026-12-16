@@ -4,6 +4,7 @@ pipeline {
     options {
         timeout(time: 20, unit: 'MINUTES')
         disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '15'))
     }
 
     environment {
@@ -146,6 +147,17 @@ pipeline {
                     }
                 }
             }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                for svc in api worker frontend nginx; do
+                    docker rmi beacon-$svc:$GIT_SHA nandakishor2007/beacon-$svc:$GIT_SHA || true
+                done
+                docker image prune -f || true
+            '''
         }
     }
 }
