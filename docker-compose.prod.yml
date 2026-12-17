@@ -1,7 +1,57 @@
 name: beacon
 
-# Production stack for the VM. It only PULLS images from Docker Hub, never builds.
-# Jenkins sets TAG (the short commit SHA). Settings and passwords come from .env on the VM.
+# Production stack on the VM. Pulls images, never builds.
+# Shared parts (postgres, redis, nginx) always run. The app exists twice, as a
+# blue copy and a green copy. Each copy has its own image tag, kept in .env:
+#   BLUE_TAG, GREEN_TAG (app versions), NGINX_TAG (nginx version)
+# Profiles decide which copy runs: blue, green (app) and blue-worker, green-worker.
+# deploy.sh does the switching.
+
+x-api: &api
+  restart: unless-stopped
+  environment:
+    DB_HOST: postgres
+    DB_USER: ${DB_USER:?set DB_USER in .env}
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    DB_NAME: ${DB_NAME:?set DB_NAME in .env}
+    REDIS_URL: redis://redis:6379
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  deploy:
+    resources:
+      limits:
+        cpus: "0.50"
+        memory: 256M
+
+x-worker: &worker
+  restart: unless-stopped
+  environment:
+    DB_HOST: postgres
+    DB_USER: ${DB_USER:?set DB_USER in .env}
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    DB_NAME: ${DB_NAME:?set DB_NAME in .env}
+    REDIS_URL: redis://redis:6379
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  deploy:
+    resources:
+      limits:
+        cpus: "0.25"
+        memory: 128M
+
+x-frontend: &frontend
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits:
+        cpus: "0.25"
+        memory: 64M
 
 services:
   postgres:
@@ -40,8 +90,10 @@ services:
           cpus: "0.25"
           memory: 128M
 
+  # run once per deploy, by hand: docker compose run --rm migrate
   migrate:
-    image: ${REGISTRY_USER:-nandakishor2007}/beacon-api:${TAG:?set TAG to the commit SHA}
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-api:${DEPLOY_TAG:-unset}
+    profiles: ["tools"]
     command: ["node", "src/migrate.js"]
     environment:
       DB_HOST: postgres
@@ -52,72 +104,45 @@ services:
       postgres:
         condition: service_healthy
 
-  api:
-    image: ${REGISTRY_USER:-nandakishor2007}/beacon-api:${TAG:?set TAG to the commit SHA}
-    restart: unless-stopped
-    environment:
-      DB_HOST: postgres
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
-      REDIS_URL: redis://redis:6379
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    deploy:
-      resources:
-        limits:
-          cpus: "0.50"
-          memory: 256M
+  api-blue:
+    <<: *api
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-api:${BLUE_TAG:-unset}
+    profiles: ["blue"]
 
-  worker:
-    image: ${REGISTRY_USER:-nandakishor2007}/beacon-worker:${TAG:?set TAG to the commit SHA}
-    restart: unless-stopped
-    environment:
-      DB_HOST: postgres
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
-      REDIS_URL: redis://redis:6379
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
+  frontend-blue:
+    <<: *frontend
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-frontend:${BLUE_TAG:-unset}
+    profiles: ["blue"]
 
-  frontend:
-    image: ${REGISTRY_USER:-nandakishor2007}/beacon-frontend:${TAG:?set TAG to the commit SHA}
-    restart: unless-stopped
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 64M
+  worker-blue:
+    <<: *worker
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-worker:${BLUE_TAG:-unset}
+    profiles: ["blue-worker"]
+
+  api-green:
+    <<: *api
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-api:${GREEN_TAG:-unset}
+    profiles: ["green"]
+
+  frontend-green:
+    <<: *frontend
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-frontend:${GREEN_TAG:-unset}
+    profiles: ["green"]
+
+  worker-green:
+    <<: *worker
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-worker:${GREEN_TAG:-unset}
+    profiles: ["green-worker"]
 
   nginx:
-    image: ${REGISTRY_USER:-nandakishor2007}/beacon-nginx:${TAG:?set TAG to the commit SHA}
+    image: ${REGISTRY_USER:-nandakishor2007}/beacon-nginx:${NGINX_TAG:?set NGINX_TAG in .env}
     restart: unless-stopped
     ports:
       - "80:8080"
       - "443:8443"
     volumes:
       - /opt/beacon/certs:/etc/nginx/certs:ro
-    depends_on:
-      api:
-        condition: service_healthy
-      frontend:
-        condition: service_healthy
+      - /opt/beacon/active:/etc/nginx/active:ro
     deploy:
       resources:
         limits:
