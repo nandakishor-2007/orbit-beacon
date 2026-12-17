@@ -7,6 +7,10 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '15'))
     }
 
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
     environment {
         GIT_SHA = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
         GITHUB_USER = 'nandakishor-2007'
