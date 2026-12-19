@@ -5,6 +5,8 @@ RUN npm ci --omit=dev
 
 
 FROM node:24.23.0-alpine3.25
+USER root
+RUN apk upgrade --no-cache
 ENV NODE_ENV=production
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
