@@ -19,6 +19,7 @@ ARG BUILD_TIME=unknown
 ARG GITHUB_USER=unknown
 ENV GIT_SHA=$GIT_SHA BUILD_TIME=$BUILD_TIME GITHUB_USER=$GITHUB_USER
 USER node
+RUN apk upgrade --no-cache
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
   CMD wget -q -O /dev/null http://127.0.0.1:3000/health || exit 1
