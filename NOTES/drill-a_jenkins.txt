@@ -1,0 +1,86 @@
+Skip to content
+Jenkins
+    beacon
+    #48
+    Stages
+Search
+Manage Jenkins
+Nandakishor Sathya
+In progressIn progressFailed
+#48
+Rerun
+More actions
+Started by Nandakishor Sathya
+Started 38 sec ago
+Build has been executing for 38 sec
+Start
+Checkout SCM
+Secret scan
+Install lint tools
+Lint
+Test api
+Test worker
+Test frontend
+Build images
+Image scan
+Push images
+Deploy
+Smoke test
+Post Actions
+Start
+Deploy
+Smoke test
+End
+Checkout SCM
+Secret scan
+Install lint tools
+Lint
+Test api
+Test worker
+Test frontend
+Build images
+Image scan
+Push images
+Post Actions
+    Stage Checkout SCM
+    1s
+    Stage Secret scan
+    0.53s
+    Stage Install lint tools
+    1s
+    Stage Lint
+    0.52s
+    Stage Test api
+    0.31s
+    Stage Test worker
+    0.3s
+    Stage Test frontend
+    0.3s
+    Stage Build images
+    35s
+    Stage Image scan
+    2s
+    Stage Push images
+    0.31s
+    Stage Deploy
+    17ms
+    Stage Smoke test
+    17ms
+    Stage Post Actions
+    1s
+Push images
+    0.31s
+    Started 3m 24s ago
+    Jenkins
+    More actions
+trap 'docker logout' EXIT echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin for svc in api worker frontend nginx; do docker tag beacon-$svc:$GIT_SHA $DH_USER/beacon-$svc:$GIT_SHA docker push $DH_USER/beacon-$svc:$GIT_SHA done
+0.26s
++ trap docker logout EXIT
++ echo ****
++ docker login -u nandakishor2007 --password-stdin
+Error response from daemon: Get "https://registry-1.docker.io/v2/": dial tcp 0.0.0.0:443: connect: connection refused
++ docker logout
+Removing login credentials for https://index.docker.io/v1/
+script returned exit code 1
+Jenkins 2.580.3
+ 
